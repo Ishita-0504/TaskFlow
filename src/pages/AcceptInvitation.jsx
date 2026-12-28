@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "https://taskflow-wej5.onrender.com/api";
 
 export default function AcceptInvitation({ onLogin }) {
     const { token } = useParams();

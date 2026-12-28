@@ -17,7 +17,7 @@ import MyTasks from "./pages/MyTasks";
 import Projects from "./pages/Projects";
 import KanbanBoard from "./pages/KanbanBoard";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "https://taskflow-wej5.onrender.com/api";
 
 const nav = [
     {
@@ -251,7 +251,7 @@ function App() {
             const token = localStorage.getItem("taskflow_token");
 
             const response = await fetch(
-                "http://localhost:5000/api/workspaces",
+                `${API_URL}/workspaces`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -287,7 +287,7 @@ const handleSwitchWorkspace = async (workspaceId) => {
         const token = localStorage.getItem("taskflow_token");
 
         const response = await fetch(
-            "http://localhost:5000/api/workspaces/switch",
+            `${API_URL}/workspaces/switch`,
             {
                 method: "PATCH",
                 headers: {
@@ -352,7 +352,7 @@ const handleCreateWorkspace = async () => {
         const token = localStorage.getItem("taskflow_token");
 
         const response = await fetch(
-            "http://localhost:5000/api/workspaces",
+            `${API_URL}/workspaces`,
             {
                 method: "POST",
                 headers: {
