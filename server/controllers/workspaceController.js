@@ -142,7 +142,7 @@ exports.switchWorkspace = async (req, res) => {
         const user = await User.findByIdAndUpdate(
             req.user._id,
             { workspace: workspace._id },
-            {{ returnDocument: "after" } }
+            {returnDocument: "after"}
         );
 
         return res.status(200).json({
