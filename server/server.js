@@ -1,10 +1,10 @@
+require("dotenv").config();
 const taskRoutes = require("./routes/taskRoutes");
 const workspaceRoutes = require("./routes/workspaceRoutes");
 const teamRoutes = require("./routes/teamRoutes");
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
-require("dotenv").config();
 
 const authRoutes = require("./routes/authRoutes");
 const protect = require("./middleware/authMiddleware");

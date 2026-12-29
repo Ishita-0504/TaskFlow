@@ -1,22 +1,21 @@
 
 const crypto = require("crypto");
 const mongoose = require("mongoose");
-const { Resend } = require("resend");
-
-const resend = new Resend(process.env.RESEND_API_KEY);
-
+const transporter = require("../config/mailer");
 const Workspace = require("../models/Workspace");
 const WorkspaceInvitation = require("../models/WorkspaceInvitation");
 const User = require("../models/User");
+
 
 const sendInvitationEmail = async ({
     email,
     workspaceName,
     role,
-    invitationLink
+    invitationLink,
+    inviterName
 }) => {
-    const { data, error } = await resend.emails.send({
-        from: process.env.RESEND_FROM_EMAIL,
+    const mailOptions = {
+        from: `"TaskFlow" <${process.env.GMAIL_USER}>`,
         to: email,
         subject: `You're invited to join ${workspaceName} on TaskFlow!`,
         html: `
@@ -28,7 +27,9 @@ const sendInvitationEmail = async ({
                 <p>You have been invited to join
                 <strong>${workspaceName}</strong> on TaskFlow.</p>
 
-                <p>Your assigned role: <strong>${role}</strong></p>
+                <p><strong>Invited by:</strong> ${inviterName}</p>
+
+                <p><strong>Your assigned role:</strong> ${role}</p>
 
                 <a href="${invitationLink}"
                    style="display: inline-block; background: #315efb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 20px 0;">
@@ -42,14 +43,11 @@ const sendInvitationEmail = async ({
                 <p>Regards,<br/>TaskFlow Team</p>
             </div>
         `
-    });
+    };
 
-    if (error) {
-        throw new Error(error.message || "Email delivery failed.");
-    }
-
-    return data;
+    return await transporter.sendMail(mailOptions);
 };
+
 
 // Helper: Get and validate active workspace
 const getActiveWorkspace = async (user) => {
@@ -65,6 +63,7 @@ const getActiveWorkspace = async (user) => {
 
 
 // Create a team invitation
+
 const createInvitation = async (req, res) => {
     try {
         const { email, role = "member" } = req.body;
@@ -144,6 +143,12 @@ const createInvitation = async (req, res) => {
             });
         }
 
+        // Get the inviter's actual name
+        const inviter = await User.findById(req.user._id).select("name email");
+
+        const inviterName =
+            inviter?.name || inviter?.email || "TaskFlow Admin";
+
         const rawToken = crypto.randomBytes(32).toString("hex");
 
         const tokenHash = crypto
@@ -161,7 +166,7 @@ const createInvitation = async (req, res) => {
                 Date.now() + 7 * 24 * 60 * 60 * 1000
             )
         });
-        
+
         const invitationLink =
             `${process.env.CLIENT_URL.replace(/\/$/, "")}/accept-invitation/${rawToken}`;
 
@@ -170,7 +175,8 @@ const createInvitation = async (req, res) => {
                 email: cleanEmail,
                 workspaceName: workspace.name,
                 role,
-                invitationLink
+                invitationLink,
+                inviterName
             });
         } catch (emailError) {
             console.error("Invitation email failed:", emailError.message);
