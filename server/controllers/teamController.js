@@ -1,11 +1,55 @@
 
 const crypto = require("crypto");
 const mongoose = require("mongoose");
+const { Resend } = require("resend");
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 const Workspace = require("../models/Workspace");
 const WorkspaceInvitation = require("../models/WorkspaceInvitation");
 const User = require("../models/User");
 
+const sendInvitationEmail = async ({
+    email,
+    workspaceName,
+    role,
+    invitationLink
+}) => {
+    const { data, error } = await resend.emails.send({
+        from: process.env.RESEND_FROM_EMAIL,
+        to: email,
+        subject: `You're invited to join ${workspaceName} on TaskFlow!`,
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 30px; color: #17243a;">
+                <h1 style="color: #315efb;">You're invited to TaskFlow!</h1>
+
+                <p>Hello,</p>
+
+                <p>You have been invited to join
+                <strong>${workspaceName}</strong> on TaskFlow.</p>
+
+                <p>Your assigned role: <strong>${role}</strong></p>
+
+                <a href="${invitationLink}"
+                   style="display: inline-block; background: #315efb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 20px 0;">
+                   Accept Invitation
+                </a>
+
+                <p>This invitation expires in 7 days.</p>
+
+                <p>If you weren't expecting this invitation, you can ignore this email.</p>
+
+                <p>Regards,<br/>TaskFlow Team</p>
+            </div>
+        `
+    });
+
+    if (error) {
+        throw new Error(error.message || "Email delivery failed.");
+    }
+
+    return data;
+};
 
 // Helper: Get and validate active workspace
 const getActiveWorkspace = async (user) => {
@@ -117,6 +161,26 @@ const createInvitation = async (req, res) => {
                 Date.now() + 7 * 24 * 60 * 60 * 1000
             )
         });
+        
+        const invitationLink =
+            `${process.env.CLIENT_URL.replace(/\/$/, "")}/accept-invitation/${rawToken}`;
+
+        try {
+            await sendInvitationEmail({
+                email: cleanEmail,
+                workspaceName: workspace.name,
+                role,
+                invitationLink
+            });
+        } catch (emailError) {
+            console.error("Invitation email failed:", emailError.message);
+
+            await WorkspaceInvitation.findByIdAndDelete(invitation._id);
+
+            return res.status(502).json({
+                message: "Invitation email could not be sent. Please try again."
+            });
+        }
 
         return res.status(201).json({
             message: "Invitation created successfully.",
